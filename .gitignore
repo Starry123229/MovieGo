@@ -14,8 +14,12 @@
 # Portable JRE/Python staged by scripts/prepare-runtimes.sh
 /resources/linux-amd64/runtime/
 /resources/linux-amd64/bridge/pyruntime/
+/resources/linux-amd64/bridge/noderuntime/
+/resources/linux-amd64/bridge/phpruntime/
 /resources/windows-amd64/runtime/
 /resources/windows-amd64/bridge/pyruntime/
+/resources/windows-amd64/bridge/noderuntime/
+/resources/windows-amd64/bridge/phpruntime/
 
 # Local caches and editor files
 .mygo/
