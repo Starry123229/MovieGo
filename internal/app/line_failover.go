@@ -282,7 +282,7 @@ func (a *App) handlePlaybackError(gen int64, sess *playSession, position float64
 			return
 		}
 		if !a.failoverLine(sess, position, T("加载失败")) {
-			a.playerErr.Set(T("播放出错：") + raw)
+			a.setPlayError(raw)
 		}
 	})
 	return true

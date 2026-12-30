@@ -402,6 +402,16 @@ func (a *App) playerChrome() {
 					})
 					ui.Text(T("无法播放")).Style(s.Of(s.FontSize(18), s.FontWeight(s.Semibold), s.TextColor(ovForeground)))
 					ui.Text(func() string { return a.playerErr.Get() }).Style(s.Of(s.FontSize(13), s.TextColor(s.RGBA(255, 255, 255, 0.72)), s.LineHeight(1.6), s.TextAlign(s.Center)))
+					ui.Show(func() bool { return a.playerErrDetail.Get() != "" }, func() {
+						ui.Column().Style(s.Of(
+							s.Width(408), s.MaxWidth(408), s.MaxHeight(170), s.Padding(10), s.Radius(10),
+							s.Background(ovFill),
+						)).Children(func() {
+							ui.Text(func() string { return a.playerErrDetail.Get() }).Style(s.Of(
+								s.FontSize(11), s.TextColor(s.RGBA(255, 255, 255, 0.55)), s.LineHeight(1.5),
+							))
+						})
+					})
 					ui.Row().Style(s.Of(s.Gap(10), s.MarginTop(6))).Children(func() {
 						ui.Button("").Label(T("重试")).Style(s.Of(
 							s.Height(40), s.PaddingX(20), s.Radius(999), s.Gap(7), s.Align(s.Center), s.Cursor(s.CursorPointer),
@@ -420,6 +430,15 @@ func (a *App) playerChrome() {
 								ui.Animate(softMotion),
 								s.Hover(s.Background(s.RGBA(255, 255, 255, 0.22)), s.Y(-1)),
 							)).OnClick(a.switchLineFromError)
+						})
+						ui.Show(func() bool { return a.playerErrDetail.Get() != "" }, func() {
+							ui.Button(T("复制诊断")).Style(s.Of(
+								s.Height(40), s.PaddingX(20), s.Radius(999), s.FontSize(13), s.FontWeight(s.Medium),
+								s.Cursor(s.CursorPointer), s.Background(s.RGBA(255, 255, 255, 0.12)), s.TextColor(ovForeground),
+								s.BorderWidth(1), s.BorderColor(s.RGBA(255, 255, 255, 0.16)),
+								ui.Animate(softMotion),
+								s.Hover(s.Background(s.RGBA(255, 255, 255, 0.22)), s.Y(-1)),
+							)).OnClick(func() { a.writeClipboard(a.playerErrDetail.Get()) })
 						})
 						ui.Button(T("返回详情")).Style(s.Of(
 							s.Height(40), s.PaddingX(20), s.Radius(999), s.FontSize(13), s.FontWeight(s.Medium),

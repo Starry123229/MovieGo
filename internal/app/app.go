@@ -217,6 +217,8 @@ type App struct {
 	pRanges                *ui.Signal[[]mpv.CacheRange]
 	playerLoading          *ui.Signal[bool]
 	playerErr              *ui.Signal[string]
+	playerErrDetail        *ui.Signal[string]
+	playDiag               playbackDiagnostics
 	seekBusy               *ui.Signal[bool]
 	seekTarget             float64
 	seekAt                 time.Time
@@ -439,6 +441,7 @@ func New(resDir string, st *store.Store) (*App, error) {
 		pRanges:           ui.NewSignalFunc[[]mpv.CacheRange](nil, nil),
 		playerLoading:     ui.NewSignal(false),
 		playerErr:         ui.NewSignal(""),
+		playerErrDetail:   ui.NewSignal(""),
 		seekBusy:          ui.NewSignal(false),
 		seekTarget:        -1,
 		audioTracks:       ui.NewSignalFunc[[]mpv.Track](nil, equalTrackList),
@@ -2152,6 +2155,8 @@ func (a *App) startPlayLoad(sess *playSession) {
 	}
 	gen := a.playGen.Add(1)
 	a.playerErr.Set("")
+	a.playerErrDetail.Set("")
+	a.playDiag.reset()
 	a.playSwitchPending = false
 	a.playSwitchToken++
 	a.clearSeekBusy()
@@ -2198,6 +2203,12 @@ func (a *App) startPlayLoad(sess *playSession) {
 		// Keep mpv as permissive as ExoPlayer: odd containers, unusual
 		// segment extensions and cross-protocol playlists still play.
 		ExtraOptions: lenientMPVOptions(),
+		// Collect libmpv warnings/errors so playback failures can be
+		// explained with the real demuxer/stream errors.
+		LogLevel: "warn",
+		OnLog: func(level, prefix, text string) {
+			a.playDiag.note(level, prefix, text)
+		},
 		OnStateChange: func() {
 			c.Post(func() { a.onPlayerNotify(gen) })
 		},
@@ -2210,7 +2221,7 @@ func (a *App) startPlayLoad(sess *playSession) {
 					if a.handlePlaybackError(gen, sess, a.pStatus.Peek().Position, ferr.Error()) {
 						return
 					}
-					a.playerErr.Set(T("播放出错：") + ferr.Error())
+					a.setPlayError(ferr.Error())
 					return
 				}
 				a.onEpisodeEnded()
@@ -2272,6 +2283,7 @@ func (a *App) startPlayLoad(sess *playSession) {
 						msg = fmt.Sprintf(T("所有线路都无法播放：%s"), msg)
 					}
 					a.playerErr.Set(msg)
+					a.playerErrDetail.Set(a.playDiag.detailFor(msg, a.playDiagProps()))
 					a.refreshBridgeStatus()
 				})
 				return
@@ -2599,7 +2611,7 @@ func (a *App) onPlayerNotify(gen int64) {
 		if a.handlePlaybackError(gen, a.playerInfo.Peek(), st.Position, st.ErrMsg) {
 			return
 		}
-		a.playerErr.Set(T("播放出错：") + st.ErrMsg)
+		a.setPlayError(st.ErrMsg)
 	}
 	a.maybeSkipIntro(p, st)
 }
